@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+error() {
+  printf 'Error: %s\n' "$*" >&2
+}
+
+if ! command -v docker >/dev/null 2>&1; then
+  error "Docker is not installed or is not on PATH."
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  error "Docker is not reachable. Start Docker Desktop or the Docker daemon, then try again."
+  exit 1
+fi
+
+if ! docker compose version >/dev/null 2>&1; then
+  error "Docker Compose v2 is required. Install/update Docker Desktop or the Docker CLI plugin."
+  exit 1
+fi
+
+if [[ ! -f .env ]]; then
+  if [[ ! -f .env.example ]]; then
+    error ".env is missing and .env.example was not found."
+    exit 1
+  fi
+  cp .env.example .env
+  printf 'Created .env from .env.example.\n'
+fi
+
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+
+PHP_VERSION="${PHP_VERSION:-8.2}"
+export HOST_UID="$(id -u)"
+export HOST_GID="$(id -g)"
+
+printf 'Building PHP CLI image for PHP %s...\n' "$PHP_VERSION"
+docker compose build php
+
+cat <<EOF
+
+Environment is ready.
+
+This is a CLI-only Docker environment; there are no long-running services to start.
+
+Active PHP version: ${PHP_VERSION}
+
+Use:
+  ./bin/php -v
+  ./bin/php script.php
+  ./bin/composer --version
+  ./bin/composer install
+
+To stop and clean up Compose containers:
+  ./bin/down
+EOF

@@ -1,0 +1,10 @@
+.git
+.env
+vendor
+node_modules
+.idea
+.vscode
+.DS_Store
+*.log
+tmp
+cache

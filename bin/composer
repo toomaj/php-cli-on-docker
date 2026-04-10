@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+error() {
+  printf 'Error: %s\n' "$*" >&2
+}
+
+if ! command -v docker >/dev/null 2>&1; then
+  error "Docker is not installed or is not on PATH."
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  error "Docker is not reachable. Run ./bin/up after starting Docker."
+  exit 1
+fi
+
+if [[ ! -f .env ]]; then
+  if [[ -f .env.example ]]; then
+    cp .env.example .env
+    printf 'Created .env from .env.example.\n'
+  else
+    error ".env is missing and .env.example was not found."
+    exit 1
+  fi
+fi
+
+export HOST_UID="$(id -u)"
+export HOST_GID="$(id -g)"
+
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+
+PHP_VERSION="${PHP_VERSION:-8.2}"
+CONTAINER_NAME="php-cli-${PHP_VERSION}-composer-$(date +%s)-$$"
+
+if [[ ! -t 0 ]]; then
+  exec docker compose run --rm --name "$CONTAINER_NAME" -T php composer "$@"
+fi
+
+exec docker compose run --rm --name "$CONTAINER_NAME" php composer "$@"

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+error() {
+  printf 'Error: %s\n' "$*" >&2
+}
+
+if ! command -v docker >/dev/null 2>&1; then
+  error "Docker is not installed or is not on PATH."
+  exit 1
+fi
+
+if ! docker compose version >/dev/null 2>&1; then
+  error "Docker Compose v2 is required. Install/update Docker Desktop or the Docker CLI plugin."
+  exit 1
+fi
+
+export HOST_UID="$(id -u)"
+export HOST_GID="$(id -g)"
+
+docker compose down --remove-orphans
+
+cat <<'EOF'
+
+Docker Compose containers have been stopped and removed.
+Source files, .env, images, and volumes were left intact.
+EOF

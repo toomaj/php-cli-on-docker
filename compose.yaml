@@ -1,0 +1,16 @@
+services:
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PHP_VERSION: "${PHP_VERSION:-8.2}"
+    image: "php-cli-${PHP_VERSION:-8.2}:latest"
+    working_dir: /app
+    volumes:
+      - ./:/app
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    stdin_open: true
+    tty: true
